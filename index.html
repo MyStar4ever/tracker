@@ -24455,54 +24455,295 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
     <!-- SETTINGS & CLOUD SYNC MODAL -->
     <div x-show="openSettings" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" x-cloak>
-        <div @click.away="openSettings = false" class="bg-[#161b22] border border-[#30363d] w-full max-w-sm rounded-2xl p-5 space-y-4 shadow-2xl modal-enter">
-            <div class="flex items-center justify-between border-b border-[#30363d] pb-3">
-                <h3 class="font-bold text-white text-base">Надежность и синхронизация</h3>
-                <button @click="openSettings = false" class="p-1 rounded-full bg-[#21262d] text-zinc-300">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <div class="space-y-4 text-xs text-zinc-300 leading-relaxed">
-                <!-- GitHub Gist Cloud Sync explanation -->
-                <div class="bg-[#0d1117] border border-[#30363d] p-3 rounded-xl space-y-2">
-                    <div class="font-bold text-white flex items-center justify-between">
-                        <span>☁️ Облако GitHub Gist</span>
-                        <span class="text-[10px] text-emerald-400 font-normal">100% надежно</span>
-                    </div>
-                    <p class="text-zinc-400">
-                        Чтобы данные никогда не потерялись и синхронизировались между телефоном и ПК, вставь свой <strong class="text-white">GitHub Token</strong> (PAT) с правами доступа к gist.
-                    </p>
-                    <input type="password" x-model="githubToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" class="w-full bg-[#161b22] border border-[#30363d] text-white px-3 py-1.5 rounded-lg focus:outline-none focus:border-emerald-500 font-mono text-[11px]">
-                    <div class="flex space-x-2 pt-1">
-                        <button @click="saveGithubToken()" class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg transition">
-                            Подключить
+        <div @click.away="openSettings = false; settingsSub = 'main'" class="bg-[#161b22] border border-[#30363d] w-full max-w-md rounded-2xl p-5 space-y-4 shadow-2xl modal-enter">
+            
+            <!-- MAIN SETTINGS VIEW -->
+            <template x-if="settingsSub === 'main'">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-[#30363d] pb-3">
+                        <h3 class="font-bold text-white text-base flex items-center space-x-2">
+                            <i data-lucide="settings" class="w-5 h-5 text-emerald-400"></i>
+                            <span>Настройки</span>
+                        </h3>
+                        <button @click="openSettings = false; settingsSub = 'main'" class="p-1 rounded-full bg-[#21262d] text-zinc-300 hover:text-white">
+                            <i data-lucide="x" class="w-5 h-5"></i>
                         </button>
-                        <button @click="syncWithGist()" class="px-3 py-2 bg-[#21262d] hover:bg-[#30363d] text-white font-medium rounded-lg transition" title="Синхронизировать сейчас">
-                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    </div>
+
+                    <div class="space-y-2 text-xs text-zinc-300">
+                        <!-- Sub-item 1: Gist Sync -->
+                        <button @click="settingsSub = 'gist'; $nextTick(() => { if(window.lucide) lucide.createIcons(); })" class="w-full flex items-center justify-between bg-[#0d1117] hover:bg-[#21262d] border border-[#30363d] p-3.5 rounded-xl transition text-left">
+                            <div class="flex items-center space-x-3">
+                                <span class="text-lg">☁️</span>
+                                <div>
+                                    <div class="font-bold text-white">Облако GitHub Gist</div>
+                                    <div class="text-[11px] text-zinc-400">Синхронизация и токен доступа</div>
+                                </div>
+                            </div>
+                            <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-500"></i>
+                        </button>
+
+                        <!-- Sub-item 2: Backup / Export / Import -->
+                        <button @click="settingsSub = 'backup'; $nextTick(() => { if(window.lucide) lucide.createIcons(); })" class="w-full flex items-center justify-between bg-[#0d1117] hover:bg-[#21262d] border border-[#30363d] p-3.5 rounded-xl transition text-left">
+                            <div class="flex items-center space-x-3">
+                                <span class="text-lg">💾</span>
+                                <div>
+                                    <div class="font-bold text-white">Резервная копия</div>
+                                    <div class="text-[11px] text-zinc-400">Скачать файл или загрузить</div>
+                                </div>
+                            </div>
+                            <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-500"></i>
+                        </button>
+
+                        <!-- Sub-item 3: Template Configuration (NEW) -->
+                        <button @click="settingsSub = 'templates'; if (!selectedTemplateHabitId && habits.length > 0) selectedTemplateHabitId = habits[0].id; $nextTick(() => { if(window.lucide) lucide.createIcons(); })" class="w-full flex items-center justify-between bg-[#0d1117] hover:bg-[#21262d] border border-[#30363d] p-3.5 rounded-xl transition text-left">
+                            <div class="flex items-center space-x-3">
+                                <span class="text-lg">📋</span>
+                                <div>
+                                    <div class="font-bold text-white">Настройка шаблонов</div>
+                                    <div class="text-[11px] text-zinc-400">Шаблоны упражнений для привычек</div>
+                                </div>
+                            </div>
+                            <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-500"></i>
+                        </button>
+
+                        <!-- Sub-item 4: Habits Management (NEW) -->
+                        <button @click="settingsSub = 'habits'; $nextTick(() => { if(window.lucide) lucide.createIcons(); })" class="w-full flex items-center justify-between bg-[#0d1117] hover:bg-[#21262d] border border-[#30363d] p-3.5 rounded-xl transition text-left">
+                            <div class="flex items-center space-x-3">
+                                <span class="text-lg">✨</span>
+                                <div>
+                                    <div class="font-bold text-white">Привычки и дела</div>
+                                    <div class="text-[11px] text-zinc-400">Создание, переименование, единицы (пов., мин.)</div>
+                                </div>
+                            </div>
+                            <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-500"></i>
+                        </button>
+                    </div>
+
+                    <div class="border-t border-[#30363d] pt-3 flex justify-end">
+                        <button @click="openSettings = false; settingsSub = 'main'" class="px-4 py-2 rounded-xl bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] text-white text-xs font-bold transition">
+                            Готово
                         </button>
                     </div>
                 </div>
+            </template>
 
-                <!-- Local backup -->
-                <div class="flex space-x-2 pt-1">
-                    <button @click="exportData()" class="flex-1 py-2 rounded-xl bg-[#0d1117] border border-[#30363d] hover:bg-[#21262d] text-white font-medium flex items-center justify-center space-x-2 transition">
-                        <i data-lucide="download" class="w-4 h-4"></i>
-                        <span>Скачать файл</span>
-                    </button>
-                    <label class="flex-1 py-2 rounded-xl bg-[#0d1117] border border-[#30363d] hover:bg-[#21262d] text-white font-medium flex items-center justify-center space-x-2 transition cursor-pointer">
-                        <i data-lucide="upload" class="w-4 h-4"></i>
-                        <span>Загрузить</span>
-                        <input type="file" @change="importData" accept=".json" class="hidden">
-                    </label>
+            <!-- SUB-VIEW: HABITS MANAGEMENT -->
+            <template x-if="settingsSub === 'habits'">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-[#30363d] pb-3">
+                        <button @click="settingsSub = 'main'; $nextTick(() => { if(window.lucide) lucide.createIcons(); })" class="text-zinc-400 hover:text-white flex items-center space-x-1 text-xs font-medium">
+                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            <span>Назад</span>
+                        </button>
+                        <h3 class="font-bold text-white text-base">Привычки и дела</h3>
+                        <button @click="openSettings = false; settingsSub = 'main'" class="p-1 rounded-full bg-[#21262d] text-zinc-300">
+                            <i data-lucide="x" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <div class="space-y-3 text-xs text-zinc-300">
+                        <div class="flex space-x-2">
+                            <input type="text" x-model="newHabitName" @keyup.enter="addHabitItem()" placeholder="Название дела/привычки..." class="flex-1 bg-[#0d1117] border border-[#30363d] text-white text-xs px-3 py-2 rounded-xl focus:outline-none focus:border-zinc-400">
+                            <input type="text" x-model="newHabitUnit" placeholder="Ед. (пов, мин)" class="w-24 bg-[#0d1117] border border-[#30363d] text-white text-xs px-3 py-2 rounded-xl focus:outline-none focus:border-zinc-400 text-center">
+                            <button @click="addHabitItem()" class="px-3 py-2 bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] text-white font-bold text-xs rounded-xl transition whitespace-nowrap">
+                                + Добавить
+                            </button>
+                        </div>
+
+                        <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                            <template x-for="(habit, hIndex) in habits" :key="habit.id">
+                                <div class="flex items-center justify-between bg-[#0d1117] border border-[#30363d] px-3.5 py-3 rounded-xl">
+                                    <div>
+                                        <div class="font-bold text-white text-sm" x-text="habit.name"></div>
+                                        <div class="text-[11px] text-zinc-400" x-text="'Единица: ' + (habit.unit || 'пов.')"></div>
+                                    </div>
+                                    <div class="flex items-center space-x-1.5">
+                                        <button @click="renameHabit(hIndex)" class="text-zinc-400 hover:text-white p-2 rounded-xl bg-[#161b22] border border-[#30363d]" title="Изменить">
+                                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                        <button @click="removeHabitItem(hIndex)" class="text-zinc-500 hover:text-red-400 p-2 rounded-xl bg-[#161b22] border border-[#30363d]" title="Удалить">
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-[#30363d] pt-3 flex justify-end">
+                        <button @click="openSettings = false; settingsSub = 'main'" class="px-4 py-2 rounded-xl bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] text-white text-xs font-bold transition">
+                            Готово
+                        </button>
+                    </div>
                 </div>
-            </div>
+            </template>
 
-            <div class="border-t border-[#30363d] pt-3 flex justify-end">
-                <button @click="openSettings = false" class="px-4 py-2 rounded-xl bg-[#21262d] border border-[#30363d] text-white text-xs font-bold">
-                    Готово
-                </button>
-            </div>
+            <!-- SUB-VIEW: GIST CLOUD SYNC -->
+            <template x-if="settingsSub === 'gist'">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-[#30363d] pb-3">
+                        <button @click="settingsSub = 'main'; $nextTick(() => { if(window.lucide) lucide.createIcons(); })" class="text-zinc-400 hover:text-white flex items-center space-x-1 text-xs font-medium">
+                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            <span>Назад</span>
+                        </button>
+                        <h3 class="font-bold text-white text-base">Облако GitHub Gist</h3>
+                        <button @click="openSettings = false; settingsSub = 'main'" class="p-1 rounded-full bg-[#21262d] text-zinc-300">
+                            <i data-lucide="x" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <div class="space-y-3 text-xs text-zinc-300 leading-relaxed">
+                        <div class="bg-[#0d1117] border border-[#30363d] p-3.5 rounded-xl space-y-2.5">
+                            <div class="font-bold text-white flex items-center justify-between">
+                                <span>GitHub Token (PAT)</span>
+                                <span class="text-[10px] text-emerald-400 font-normal">100% надежно</span>
+                            </div>
+                            <p class="text-zinc-400">
+                                Вставьте свой токен с правами доступа к gist для синхронизации между устройствами.
+                            </p>
+                            <input type="password" x-model="githubToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" class="w-full bg-[#161b22] border border-[#30363d] text-white px-3 py-2 rounded-lg focus:outline-none focus:border-emerald-500 font-mono text-xs">
+                            <div class="flex space-x-2 pt-1">
+                                <button @click="saveGithubToken()" class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg transition">
+                                    Подключить
+                                </button>
+                                <button @click="syncWithGist()" class="px-3 py-2 bg-[#21262d] hover:bg-[#30363d] text-white font-medium rounded-lg transition" title="Синхронизировать сейчас">
+                                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </template>
+
+            <!-- SUB-VIEW: BACKUP (EXPORT / IMPORT) -->
+            <template x-if="settingsSub === 'backup'">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-[#30363d] pb-3">
+                        <button @click="settingsSub = 'main'; $nextTick(() => { if(window.lucide) lucide.createIcons(); })" class="text-zinc-400 hover:text-white flex items-center space-x-1 text-xs font-medium">
+                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            <span>Назад</span>
+                        </button>
+                        <h3 class="font-bold text-white text-base">Резервная копия</h3>
+                        <button @click="openSettings = false; settingsSub = 'main'" class="p-1 rounded-full bg-[#21262d] text-zinc-300">
+                            <i data-lucide="x" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <div class="space-y-3 text-xs text-zinc-300">
+                        <p class="text-zinc-400">Сохраните файл данных на устройство или загрузите ранее сохраненный.</p>
+                        <div class="flex flex-col space-y-2 pt-1">
+                            <button @click="exportData()" class="w-full py-3 rounded-xl bg-[#0d1117] border border-[#30363d] hover:bg-[#21262d] text-white font-medium flex items-center justify-center space-x-2 transition">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                <span>Скачать файл (.json)</span>
+                            </button>
+                            <label class="w-full py-3 rounded-xl bg-[#0d1117] border border-[#30363d] hover:bg-[#21262d] text-white font-medium flex items-center justify-center space-x-2 transition cursor-pointer">
+                                <i data-lucide="upload" class="w-4 h-4"></i>
+                                <span>Загрузить файл (.json)</span>
+                                <input type="file" @change="importData" accept=".json" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </template>
+
+            <!-- SUB-VIEW: TEMPLATE CONFIGURATION -->
+            <template x-if="settingsSub === 'templates'">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-[#30363d] pb-3">
+                        <button @click="settingsSub = 'main'; $nextTick(() => { if(window.lucide) lucide.createIcons(); })" class="text-zinc-400 hover:text-white flex items-center space-x-1 text-xs font-medium">
+                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            <span>Назад</span>
+                        </button>
+                        <h3 class="font-bold text-white text-base">Настройка шаблонов и дней</h3>
+                        <button @click="openSettings = false; settingsSub = 'main'" class="p-1 rounded-full bg-[#21262d] text-zinc-300">
+                            <i data-lucide="x" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <div class="space-y-3 text-xs text-zinc-300">
+                        <!-- Habits selector tabs -->
+                        <div class="flex items-center space-x-1.5 overflow-x-auto pb-1 scroll-mask">
+                            <template x-for="h in habits" :key="h.id">
+                                <button @click="selectedTemplateHabitId = h.id" 
+                                        class="px-3 py-1.5 rounded-xl text-xs font-medium transition whitespace-nowrap" 
+                                        :class="(selectedTemplateHabitId || (habits[0] && habits[0].id)) === h.id ? 'bg-[#21262d] text-white font-bold border border-white/20' : 'bg-[#0d1117] text-zinc-400 hover:text-white border border-[#30363d]'"
+                                        x-text="h.name">
+                                </button>
+                            </template>
+                        </div>
+
+                        <!-- SCHEDULES BY DAYS OF WEEK -->
+                        <div class="space-y-3 pt-1">
+                            <!-- Days selector buttons -->
+                            <div class="grid grid-cols-7 gap-1">
+                                <template x-for="dNum in [1,2,3,4,5,6,7]" :key="dNum">
+                                    <button @click="selectedScheduleDay = dNum"
+                                            class="py-2 rounded-xl text-xs font-bold transition text-center"
+                                            :class="selectedScheduleDay === dNum ? 'bg-[#21262d] text-white border border-white/20 shadow-lg' : 'bg-[#0d1117] text-zinc-400 hover:text-white border border-[#30363d]'"
+                                            x-text="['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][dNum-1]">
+                                    </button>
+                                </template>
+                            </div>
+
+                            <div class="font-semibold text-white text-xs pt-1 flex items-center justify-between">
+                                <span x-text="['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'][selectedScheduleDay-1]"></span>
+                            </div>
+
+                            <!-- Add exercise input for selected day -->
+                            <div class="flex space-x-2">
+                                <input type="text" x-model="newDayExName" @keyup.enter="addExerciseToDaySchedule(selectedTemplateHabitId || (habits[0] && habits[0].id), selectedScheduleDay)" placeholder="Название упражнения..." class="flex-1 bg-[#0d1117] border border-[#30363d] text-white text-xs px-3 py-2 rounded-xl focus:outline-none focus:border-zinc-400">
+                                <button @click="addExerciseToDaySchedule(selectedTemplateHabitId || (habits[0] && habits[0].id), selectedScheduleDay)" class="px-3 py-2 bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] text-white font-bold text-xs rounded-xl transition whitespace-nowrap">
+                                    + Добавить
+                                </button>
+                            </div>
+
+                            <!-- Exercises list for selected day -->
+                            <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                                <template x-for="(ex, exIdx) in getDayScheduleExercises(selectedTemplateHabitId || (habits[0] && habits[0].id), selectedScheduleDay)" :key="exIdx">
+                                    <div class="bg-[#0d1117] border border-[#30363d] p-3 rounded-xl space-y-2.5">
+                                        <div class="flex items-center justify-between space-x-2">
+                                            <input type="text" x-model="ex.name" @change="saveHabitsConfig()" class="bg-[#161b22] border border-[#30363d] text-white text-xs font-bold px-2.5 py-1.5 rounded-xl focus:outline-none focus:border-zinc-400 flex-1">
+                                            <button @click="removeExerciseFromDaySchedule(selectedTemplateHabitId || (habits[0] && habits[0].id), selectedScheduleDay, exIdx)" class="text-zinc-500 hover:text-red-400 p-1" title="Удалить">
+                                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                            </button>
+                                        </div>
+
+                                        <!-- Sets list -->
+                                        <div class="space-y-1.5 pl-2 border-l border-zinc-700">
+                                            <template x-for="(set, sIdx) in ex.setsList" :key="sIdx">
+                                                <div class="flex items-center justify-between text-xs py-0.5">
+                                                    <span class="text-zinc-400" x-text="'Подход ' + (sIdx + 1)"></span>
+                                                    <div class="flex items-center space-x-2">
+                                                         <div class="flex items-center space-x-1.5 bg-[#161b22] border border-[#30363d] px-2.5 py-1 rounded-xl">
+                                                             <input type="number" x-model.number="set.reps" @change="saveHabitsConfig()" class="w-16 bg-transparent text-white text-center text-xs font-bold focus:outline-none">
+                                                             <span class="text-[10px] text-zinc-400" x-text="habits.find(item => item.id === (selectedTemplateHabitId || (habits[0] && habits[0].id)))?.unit || 'пов.'"></span>
+                                                         </div>
+                                                        <button @click="removeSetFromDayScheduleEx(selectedTemplateHabitId || (habits[0] && habits[0].id), selectedScheduleDay, exIdx, sIdx)" class="text-zinc-600 hover:text-red-400 text-xs px-1">✕</button>
+                                                    </div>
+                                                </div>
+                                            </template>
+                                            <button @click="addSetToDayScheduleEx(selectedTemplateHabitId || (habits[0] && habits[0].id), selectedScheduleDay, exIdx)" class="text-[11px] text-zinc-300 hover:text-white hover:underline pt-1 inline-block">
+                                                + Подход
+                                            </button>
+                                        </div>
+                                    </div>
+                                </template>
+                                <template x-if="getDayScheduleExercises(selectedTemplateHabitId || (habits[0] && habits[0].id), selectedScheduleDay).length === 0">
+                                    <div class="text-center text-zinc-500 py-4 text-xs">Нет упражнений на этот день недели</div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-[#30363d] pt-3 flex justify-end">
+                        <button @click="openSettings = false; settingsSub = 'main'" class="px-4 py-2 rounded-xl bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] text-white text-xs font-bold transition">
+                            Готово
+                        </button>
+                    </div>
+                </div>
+            </template>
+
         </div>
     </div>
 
@@ -24629,6 +24870,12 @@ Check your Browserslist config to be sure that your targets are set up correctly
                 todayStr: '',
                 openModal: false,
                 openSettings: false,
+                settingsSub: 'main',
+                selectedTemplateHabitId: null,
+                newTemplateNameSettings: '',
+                selectedScheduleDay: 1,
+                templateSubTab: 'schedules',
+                newDayExName: '',
                 openPickerModal: false,
                 openHabitManager: false,
                 openMetricPicker: false,
@@ -25454,14 +25701,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
                     this.selectedDate = dateStr;
                     this.modalHabitId = habitId;
 
-                    const habitData = this.allData[habitId] || {};
-                    const existing = habitData[dateStr];
-
-                    if (existing && existing.length > 0) {
-                        this.activeDayExercises = JSON.parse(JSON.stringify(existing));
-                    } else {
-                        this.activeDayExercises = [];
-                    }
+                    this.activeDayExercises = this.loadExercisesForDay(habitId, dateStr);
                     this.normalizeDayExercises(this.activeDayExercises);
                     this.openModal = true;
                     this.lockScroll();
@@ -26186,6 +26426,144 @@ Check your Browserslist config to be sure that your targets are set up correctly
                     this.safeSetStorage('gym_all_habits_data_v3', JSON.stringify(this.allData));
                 },
 
+                loadExercisesForDay(habitId, dateStr) {
+                    const habitData = this.allData[habitId] || {};
+                    const existing = habitData[dateStr];
+                    if (existing && existing.length > 0) {
+                        return JSON.parse(JSON.stringify(existing));
+                    }
+                    const [y, m, d] = dateStr.split('-').map(Number);
+                    const dateObj = new Date(y, m - 1, d);
+                    let jsDay = dateObj.getDay(); // 0 is Sun, 1 is Mon ... 6 is Sat
+                    let dayKey = jsDay === 0 ? 7 : jsDay; // 1 to 7
+
+                    const h = this.habits.find(item => item.id === habitId);
+                    if (h && h.daySchedules && h.daySchedules[dayKey] && h.daySchedules[dayKey].length > 0) {
+                        return JSON.parse(JSON.stringify(h.daySchedules[dayKey]));
+                    }
+                    return [];
+                },
+
+                getDayScheduleExercises(hId, dayNum) {
+                    const h = this.habits.find(item => item.id === hId);
+                    if (!h) return [];
+                    if (!h.daySchedules) h.daySchedules = {};
+                    if (!h.daySchedules[dayNum]) h.daySchedules[dayNum] = [];
+                    return h.daySchedules[dayNum];
+                },
+
+                addExerciseToDaySchedule(hId, dayNum) {
+                    if (!this.newDayExName || !this.newDayExName.trim()) {
+                        alert('Введите название упражнения');
+                        return;
+                    }
+                    const h = this.habits.find(item => item.id === hId);
+                    if (h) {
+                        if (!h.daySchedules) h.daySchedules = {};
+                        if (!h.daySchedules[dayNum]) h.daySchedules[dayNum] = [];
+                        h.daySchedules[dayNum].push({
+                            name: this.newDayExName.trim(),
+                            setsList: [{ reps: 10 }, { reps: 8 }]
+                        });
+                        this.newDayExName = '';
+                        this.saveHabitsConfig();
+                        this.saveToStorageLocally();
+                    }
+                },
+
+                addTemplateToDaySchedule(hId, dayNum, template) {
+                    if (!template) return;
+                    const h = this.habits.find(item => item.id === hId);
+                    if (h) {
+                        if (!h.daySchedules) h.daySchedules = {};
+                        if (!h.daySchedules[dayNum]) h.daySchedules[dayNum] = [];
+                        h.daySchedules[dayNum].push({
+                            name: template.name,
+                            setsList: template.defaultSets ? JSON.parse(JSON.stringify(template.defaultSets)) : [{ reps: 10 }]
+                        });
+                        this.saveHabitsConfig();
+                        this.saveToStorageLocally();
+                    }
+                },
+
+                removeExerciseFromDaySchedule(hId, dayNum, exIndex) {
+                    const h = this.habits.find(item => item.id === hId);
+                    if (h && h.daySchedules && h.daySchedules[dayNum]) {
+                        h.daySchedules[dayNum].splice(exIndex, 1);
+                        this.saveHabitsConfig();
+                        this.saveToStorageLocally();
+                    }
+                },
+
+                addSetToDayScheduleEx(hId, dayNum, exIndex) {
+                    const h = this.habits.find(item => item.id === hId);
+                    if (h && h.daySchedules && h.daySchedules[dayNum] && h.daySchedules[dayNum][exIndex]) {
+                        if (!h.daySchedules[dayNum][exIndex].setsList) h.daySchedules[dayNum][exIndex].setsList = [];
+                        h.daySchedules[dayNum][exIndex].setsList.push({ reps: 10 });
+                        this.saveHabitsConfig();
+                        this.saveToStorageLocally();
+                    }
+                },
+
+                removeSetFromDayScheduleEx(hId, dayNum, exIndex, setIndex) {
+                    const h = this.habits.find(item => item.id === hId);
+                    if (h && h.daySchedules && h.daySchedules[dayNum] && h.daySchedules[dayNum][exIndex] && h.daySchedules[dayNum][exIndex].setsList) {
+                        h.daySchedules[dayNum][exIndex].setsList.splice(setIndex, 1);
+                        this.saveHabitsConfig();
+                        this.saveToStorageLocally();
+                    }
+                },
+
+                addTemplateFromSettings(hId) {
+                    if (!this.newTemplateNameSettings || !this.newTemplateNameSettings.trim()) {
+                        alert('Введите название шаблона');
+                        return;
+                    }
+                    const h = this.habits.find(item => item.id === hId);
+                    if (h) {
+                        if (!h.templates) h.templates = [];
+                        h.templates.push({
+                            name: this.newTemplateNameSettings.trim(),
+                            defaultSets: [{ reps: 10 }, { reps: 8 }]
+                        });
+                        this.newTemplateNameSettings = '';
+                        this.saveHabitsConfig();
+                        this.saveToStorageLocally();
+                        if (this.githubToken && this.gistId) this.pushToGist();
+                    }
+                },
+
+                removeTemplateFromSettings(hId, tIndex) {
+                    const h = this.habits.find(item => item.id === hId);
+                    if (h && h.templates) {
+                        if (confirm('Удалить шаблон?')) {
+                            h.templates.splice(tIndex, 1);
+                            this.saveHabitsConfig();
+                            this.saveToStorageLocally();
+                            if (this.githubToken && this.gistId) this.pushToGist();
+                        }
+                    }
+                },
+
+                addDefaultSetToTemplate(hId, tIndex) {
+                    const h = this.habits.find(item => item.id === hId);
+                    if (h && h.templates && h.templates[tIndex]) {
+                        if (!h.templates[tIndex].defaultSets) h.templates[tIndex].defaultSets = [];
+                        h.templates[tIndex].defaultSets.push({ reps: 10 });
+                        this.saveHabitsConfig();
+                        this.saveToStorageLocally();
+                    }
+                },
+
+                removeDefaultSetFromTemplate(hId, tIndex, setIndex) {
+                    const h = this.habits.find(item => item.id === hId);
+                    if (h && h.templates && h.templates[tIndex] && h.templates[tIndex].defaultSets) {
+                        h.templates[tIndex].defaultSets.splice(setIndex, 1);
+                        this.saveHabitsConfig();
+                        this.saveToStorageLocally();
+                    }
+                },
+
                 normalizeDayExercises(exercises) {
                     if (!Array.isArray(exercises)) return [];
                     exercises.forEach(ex => {
@@ -26363,14 +26741,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
                     this.selectedDate = dateStr;
                     this.modalHabitId = this.activeHabitId === 'all' ? (this.habits[0] ? this.habits[0].id : 'workout_default') : this.activeHabitId;
                     
-                    const habitData = this.allData[this.modalHabitId] || {};
-                    const existing = habitData[dateStr];
-
-                    if (existing && existing.length > 0) {
-                        this.activeDayExercises = JSON.parse(JSON.stringify(existing));
-                    } else {
-                        this.activeDayExercises = [];
-                    }
+                    this.activeDayExercises = this.loadExercisesForDay(this.modalHabitId, dateStr);
                     this.normalizeDayExercises(this.activeDayExercises);
                     this.openModal = true;
                     this.lockScroll();
